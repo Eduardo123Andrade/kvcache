@@ -12,6 +12,7 @@ func TestSet(t *testing.T) {
 		value     string
 		wantValue string
 		wantOK    bool
+		wantErr   error
 	}{
 		{
 			name:      "set saves a new key",
@@ -31,6 +32,15 @@ func TestSet(t *testing.T) {
 			wantValue: "value2",
 			wantOK:    true,
 		},
+		{
+			name:      "empty key returns ErrEmptyKey",
+			setup:     func(s *Store) {},
+			key:       "",
+			value:     "value-empty",
+			wantValue: "",
+			wantOK:    false,
+			wantErr:   ErrEmptyKey,
+		},
 	}
 
 	for _, tt := range tests {
@@ -38,8 +48,9 @@ func TestSet(t *testing.T) {
 			s := New()
 			tt.setup(s)
 
-			s.Set(tt.key, tt.value)
+			err := s.Set(tt.key, tt.value)
 
+			assertError(t, err, tt.wantErr)
 			assertGet(t, s, tt.key, tt.wantValue, tt.wantOK)
 		})
 	}
@@ -172,5 +183,13 @@ func assertGet(t testing.TB, s *Store, key, wantValue string, wantOK bool) {
 
 	if got != wantValue {
 		t.Errorf("Get(%q) value: got %q want %q", key, got, wantValue)
+	}
+}
+
+func assertError(t testing.TB, got, wantErr error) {
+	t.Helper()
+
+	if got != wantErr {
+		t.Fatalf("error: got %v, want %v", got, wantErr)
 	}
 }
