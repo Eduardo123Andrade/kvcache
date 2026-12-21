@@ -5,25 +5,58 @@ import (
 )
 
 func TestStore(t *testing.T) {
-	t.Run("get returns the value saved by set", func(t *testing.T) {
-		s := New()
-		s.Set("lang", "go")
+	tests := []struct {
+		name      string
+		setup     func(s *Store)
+		key       string
+		wantValue string
+		wantOK    bool
+	}{
+		{
+			name: "get returns the value saved by set",
+			setup: func(s *Store) {
+				s.Set("lang", "go")
+			},
+			key:       "lang",
+			wantValue: "go",
+			wantOK:    true,
+		},
+		{
+			name:      "get on missing key returns empty and false",
+			setup:     func(s *Store) {},
+			key:       "nope",
+			wantValue: "",
+			wantOK:    false,
+		},
+		{
+			name: "get on key set to empty string returns empty and true",
+			setup: func(s *Store) {
+				s.Set("empty", "")
+			},
+			key:       "empty",
+			wantValue: "",
+			wantOK:    true,
+		},
+		{
+			name: "overwriting a key replaces the value",
+			setup: func(s *Store) {
+				s.Set("key1", "value1")
+				s.Set("key1", "value2")
+			},
+			key:       "key1",
+			wantValue: "value2",
+			wantOK:    true,
+		},
+	}
 
-		assertGet(t, s, "lang", "go", true)
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := New()
+			tt.setup(s)
 
-	t.Run("get on missing key returns empty and false", func(t *testing.T) {
-		s := New()
-
-		assertGet(t, s, "nope", "", false)
-	})
-
-	t.Run("get on key set to empty string returns empty and true", func(t *testing.T) {
-		s := New()
-		s.Set("empty", "")
-
-		assertGet(t, s, "empty", "", true)
-	})
+			assertGet(t, s, tt.key, tt.wantValue, tt.wantOK)
+		})
+	}
 }
 
 func TestDelete(t *testing.T) {
