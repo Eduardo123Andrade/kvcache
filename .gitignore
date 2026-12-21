@@ -1,0 +1,8 @@
+# Binários
+/kvcache
+*.exe
+*.test
+
+# Perfis e cobertura
+*.out
+*.prof
