@@ -28,7 +28,7 @@ func New() *Store {
 
 func (s *Store) Set(key, value string) error {
 	if key == "" {
-		return ErrEmptyKey
+		return fmt.Errorf("set %q: %w", key, ErrEmptyKey)
 	}
 
 	if len(key) > MaxKeyLen {

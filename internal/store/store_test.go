@@ -223,7 +223,7 @@ func assertGet(t testing.TB, s *Store, key, wantValue string, wantOK bool) {
 func assertError(t testing.TB, got, wantErr error) {
 	t.Helper()
 
-	if got != wantErr {
+	if !errors.Is(got, wantErr) {
 		t.Fatalf("error: got %v, want %v", got, wantErr)
 	}
 }
