@@ -25,3 +25,7 @@ func (s *Store) Get(key string) (string, bool) {
 func (s *Store) Delete(key string) {
 	delete(s.data, key)
 }
+
+func (s *Store) Len() int {
+	return len(s.data)
+}
