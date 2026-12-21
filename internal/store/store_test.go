@@ -1,6 +1,8 @@
 package store
 
 import (
+	"errors"
+	"strings"
 	"testing"
 )
 
@@ -41,6 +43,14 @@ func TestSet(t *testing.T) {
 			wantOK:    false,
 			wantErr:   ErrEmptyKey,
 		},
+		{
+			name:      "key with exactly max length is accepted",
+			setup:     func(s *Store) {},
+			key:       strings.Repeat("a", MaxKeyLen),
+			value:     "exactly-length-key",
+			wantValue: "exactly-length-key",
+			wantOK:    true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -54,6 +64,30 @@ func TestSet(t *testing.T) {
 			assertGet(t, s, tt.key, tt.wantValue, tt.wantOK)
 		})
 	}
+
+	t.Run("key longer than max returns KeyTooLongError", func(t *testing.T) {
+		s := New()
+		key := strings.Repeat("a", MaxKeyLen+1)
+
+		err := s.Set(key, "value")
+
+		var target *KeyTooLongError
+
+		if !errors.As(err, &target) {
+			t.Fatalf("got %v, want *KeyTooLongError", err)
+		}
+
+		if target.Len != len(key) {
+			t.Errorf("KeyTooLongError.Len: got %d, want %d", target.Len, len(key))
+		}
+
+		if target.Max != MaxKeyLen {
+			t.Errorf("KeyTooLongError.Max: got %d, want %d", target.Max, MaxKeyLen)
+		}
+
+		assertGet(t, s, key, "", false)
+
+	})
 }
 
 func TestGet(t *testing.T) {

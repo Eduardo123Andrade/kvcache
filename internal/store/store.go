@@ -1,10 +1,24 @@
 package store
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 type Store struct {
 	data map[string]string
 }
+
+type KeyTooLongError struct {
+	Len int
+	Max int
+}
+
+func (e *KeyTooLongError) Error() string {
+	return fmt.Sprintf("store: key too long: %d bytes (max %d)", e.Len, e.Max)
+}
+
+const MaxKeyLen = 250
 
 var ErrEmptyKey = errors.New("store: empty key")
 
@@ -15,6 +29,13 @@ func New() *Store {
 func (s *Store) Set(key, value string) error {
 	if key == "" {
 		return ErrEmptyKey
+	}
+
+	if len(key) > MaxKeyLen {
+		return &KeyTooLongError{
+			Len: len(key),
+			Max: MaxKeyLen,
+		}
 	}
 
 	s.data[key] = value
