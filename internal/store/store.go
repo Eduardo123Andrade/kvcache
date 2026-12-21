@@ -21,3 +21,7 @@ func (s *Store) Get(key string) (string, bool) {
 
 	return value, true
 }
+
+func (s *Store) Delete(key string) {
+	delete(s.data, key)
+}
