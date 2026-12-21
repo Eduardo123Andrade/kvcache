@@ -4,7 +4,48 @@ import (
 	"testing"
 )
 
-func TestStore(t *testing.T) {
+func TestSet(t *testing.T) {
+	tests := []struct {
+		name      string
+		setup     func(s *Store)
+		key       string
+		value     string
+		wantValue string
+		wantOK    bool
+	}{
+		{
+			name:      "set saves a new key",
+			setup:     func(s *Store) {},
+			key:       "lang",
+			value:     "go",
+			wantValue: "go",
+			wantOK:    true,
+		},
+		{
+			name: "overwriting a key replaces the value",
+			setup: func(s *Store) {
+				s.Set("key1", "value1")
+			},
+			key:       "key1",
+			value:     "value2",
+			wantValue: "value2",
+			wantOK:    true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := New()
+			tt.setup(s)
+
+			s.Set(tt.key, tt.value)
+
+			assertGet(t, s, tt.key, tt.wantValue, tt.wantOK)
+		})
+	}
+}
+
+func TestGet(t *testing.T) {
 	tests := []struct {
 		name      string
 		setup     func(s *Store)
@@ -35,16 +76,6 @@ func TestStore(t *testing.T) {
 			},
 			key:       "empty",
 			wantValue: "",
-			wantOK:    true,
-		},
-		{
-			name: "overwriting a key replaces the value",
-			setup: func(s *Store) {
-				s.Set("key1", "value1")
-				s.Set("key1", "value2")
-			},
-			key:       "key1",
-			wantValue: "value2",
 			wantOK:    true,
 		},
 	}
