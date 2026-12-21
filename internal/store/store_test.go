@@ -9,40 +9,33 @@ func TestStore(t *testing.T) {
 		s := New()
 		s.Set("lang", "go")
 
-		got, ok := s.Get("lang")
-
-		if !ok {
-			t.Fatalf("expected key %q to exist", "lang")
-		}
-		if got != "go" {
-			t.Errorf("got %q want %q", got, "go")
-		}
+		assertGet(t, s, "lang", "go", true)
 	})
 
 	t.Run("get on missing key returns empty and false", func(t *testing.T) {
 		s := New()
-		got, ok := s.Get("nope")
 
-		if ok {
-			t.Errorf("got %t want %t", ok, false)
-		}
-
-		if got != "" {
-			t.Errorf("got %q want %q", got, "")
-		}
+		assertGet(t, s, "nope", "", false)
 	})
 
 	t.Run("get on key set to empty string returns empty and true", func(t *testing.T) {
 		s := New()
 		s.Set("empty", "")
 
-		got, ok := s.Get("empty")
-
-		if !ok {
-			t.Fatalf("expected key %q to exist", "empty")
-		}
-		if got != "" {
-			t.Errorf("got %q want %q", got, "")
-		}
+		assertGet(t, s, "empty", "", true)
 	})
+}
+
+func assertGet(t testing.TB, s *Store, key, wantValue string, wantOK bool) {
+	t.Helper()
+
+	got, ok := s.Get(key)
+
+	if ok != wantOK {
+		t.Fatalf("Get(%q) ok: got %t want %t", key, ok, wantOK)
+	}
+
+	if got != wantValue {
+		t.Errorf("Get(%q) value: got %q want %q", key, got, wantValue)
+	}
 }
