@@ -3,10 +3,17 @@ package store
 import (
 	"errors"
 	"fmt"
+	"time"
 )
 
+type CacheData struct {
+	value  string
+	saveAt time.Time
+}
+
 type Store struct {
-	data map[string]string
+	data  map[string]CacheData
+	clock Clock
 }
 
 type KeyTooLongError struct {
@@ -23,7 +30,11 @@ const MaxKeyLen = 250
 var ErrEmptyKey = errors.New("store: empty key")
 
 func New() *Store {
-	return &Store{data: make(map[string]string)}
+	return NewWithClock(&realClock{})
+}
+
+func NewWithClock(clock Clock) *Store {
+	return &Store{data: make(map[string]CacheData), clock: clock}
 }
 
 func (s *Store) Set(key, value string) error {
@@ -38,19 +49,22 @@ func (s *Store) Set(key, value string) error {
 		}
 	}
 
-	s.data[key] = value
+	s.data[key] = CacheData{
+		value:  value,
+		saveAt: s.clock.Now(),
+	}
 
 	return nil
 }
 
 func (s *Store) Get(key string) (string, bool) {
-	value, ok := s.data[key]
+	entry, ok := s.data[key]
 
 	if !ok {
 		return "", false
 	}
 
-	return value, true
+	return entry.value, true
 }
 
 func (s *Store) Delete(key string) {
@@ -59,4 +73,14 @@ func (s *Store) Delete(key string) {
 
 func (s *Store) Len() int {
 	return len(s.data)
+}
+
+func (s *Store) Age(key string) (time.Duration, bool) {
+	v, ok := s.data[key]
+
+	if !ok {
+		return 0, false
+	}
+
+	return s.clock.Now().Sub(v.saveAt), true
 }
