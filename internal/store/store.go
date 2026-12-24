@@ -15,7 +15,7 @@ type CacheData struct {
 type Store struct {
 	data  map[string]CacheData
 	clock Clock
-	mu    sync.Mutex
+	mu    sync.RWMutex
 }
 
 type KeyTooLongError struct {
@@ -77,8 +77,8 @@ func (s *Store) Delete(key string) {
 }
 
 func (s *Store) Len() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 
 	return len(s.data)
 }
@@ -135,8 +135,8 @@ func validateKey(key string) error {
 }
 
 func getEntry(s *Store, key string) (CacheData, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 
 	v, ok := s.data[key]
 
