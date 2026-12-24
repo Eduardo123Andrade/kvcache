@@ -3,6 +3,7 @@ package store
 import (
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 )
 
@@ -14,6 +15,7 @@ type CacheData struct {
 type Store struct {
 	data  map[string]CacheData
 	clock Clock
+	mu    sync.Mutex
 }
 
 type KeyTooLongError struct {
@@ -49,16 +51,21 @@ func (s *Store) Set(key, value string) error {
 		}
 	}
 
-	s.data[key] = CacheData{
+	data := CacheData{
 		value:  value,
 		saveAt: s.clock.Now(),
 	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.data[key] = data
 
 	return nil
 }
 
 func (s *Store) Get(key string) (string, bool) {
-	entry, ok := s.data[key]
+	entry, ok := getEntry(s, key)
 
 	if !ok {
 		return "", false
@@ -68,19 +75,34 @@ func (s *Store) Get(key string) (string, bool) {
 }
 
 func (s *Store) Delete(key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	delete(s.data, key)
 }
 
 func (s *Store) Len() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	return len(s.data)
 }
 
 func (s *Store) Age(key string) (time.Duration, bool) {
-	v, ok := s.data[key]
+	v, ok := getEntry(s, key)
 
 	if !ok {
 		return 0, false
 	}
 
 	return s.clock.Now().Sub(v.saveAt), true
+}
+
+func getEntry(s *Store, key string) (CacheData, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	v, ok := s.data[key]
+
+	return v, ok
 }
