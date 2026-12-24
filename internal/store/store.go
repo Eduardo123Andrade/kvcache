@@ -40,15 +40,10 @@ func NewWithClock(clock Clock) *Store {
 }
 
 func (s *Store) Set(key, value string) error {
-	if key == "" {
-		return fmt.Errorf("set %q: %w", key, ErrEmptyKey)
-	}
+	err := validateKey(key)
 
-	if len(key) > MaxKeyLen {
-		return &KeyTooLongError{
-			Len: len(key),
-			Max: MaxKeyLen,
-		}
+	if err != nil {
+		return fmt.Errorf("set: %w", err)
 	}
 
 	data := CacheData{
@@ -96,6 +91,47 @@ func (s *Store) Age(key string) (time.Duration, bool) {
 	}
 
 	return s.clock.Now().Sub(v.saveAt), true
+}
+
+func (s *Store) SetIfAbsent(key, value string) (bool, error) {
+	err := validateKey(key)
+
+	if err != nil {
+		return false, fmt.Errorf("set if absent: %w", err)
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	_, ok := s.data[key]
+
+	if ok {
+		return false, nil
+	}
+
+	data := CacheData{
+		value:  value,
+		saveAt: s.clock.Now(),
+	}
+
+	s.data[key] = data
+
+	return true, nil
+}
+
+func validateKey(key string) error {
+	if key == "" {
+		return ErrEmptyKey
+	}
+
+	if len(key) > MaxKeyLen {
+		return &KeyTooLongError{
+			Len: len(key),
+			Max: MaxKeyLen,
+		}
+	}
+
+	return nil
 }
 
 func getEntry(s *Store, key string) (CacheData, bool) {

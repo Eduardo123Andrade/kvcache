@@ -3,6 +3,7 @@ package store
 import (
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -66,4 +67,40 @@ func TestConcurrentAccessHasNoDataRace(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func TestConcurrentSetIfAbsentHasOneWinner(t *testing.T) {
+	var counterWinner atomic.Int32
+
+	const counterWinnerWant = 1
+	loopLength := 100
+	key := "key"
+	value := "value"
+
+	s := New()
+
+	var wg sync.WaitGroup
+	wg.Add(loopLength)
+
+	for range loopLength {
+		go func() {
+			defer wg.Done()
+
+			ok, err := s.SetIfAbsent(key, value)
+
+			if ok {
+				counterWinner.Add(1)
+			}
+
+			if err != nil {
+				t.Errorf("SetIfAbsent(%q): got %v want %v", key, err, nil)
+			}
+		}()
+	}
+
+	wg.Wait()
+
+	if counterWinner.Load() != counterWinnerWant {
+		t.Errorf("winners: got %d, want %d", counterWinner.Load(), counterWinnerWant)
+	}
 }
