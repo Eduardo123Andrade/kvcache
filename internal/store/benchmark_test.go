@@ -121,3 +121,17 @@ func BenchmarkSet(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkGetParallel(b *testing.B) {
+	s := New()
+	k := "key"
+	err := s.Set(k, "value")
+
+	assertError(b, err, nil)
+
+	b.RunParallel(func(p *testing.PB) {
+		for p.Next() {
+			s.Get(k)
+		}
+	})
+}
