@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/Eduardo123Andrade/kvcache/internal/store"
 )
@@ -73,4 +74,21 @@ func ExampleStore_SetIfAbsent() {
 	// Output:
 	// stored: true
 	// stored: false, value: "go"
+}
+
+func ExampleStore_Age() {
+	s := store.New()
+
+	err := s.Set("lang", "go")
+
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	age, ok := s.Age("lang")
+	fmt.Printf("less than a minute: %t, ok: %t\n", age < time.Minute, ok)
+
+	// Output:
+	// less than a minute: true, ok: true
 }
