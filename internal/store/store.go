@@ -7,13 +7,13 @@ import (
 	"time"
 )
 
-type CacheData struct {
+type cacheData struct {
 	value  string
 	saveAt time.Time
 }
 
 type Store struct {
-	data  map[string]CacheData
+	data  map[string]cacheData
 	clock Clock
 	mu    sync.RWMutex
 }
@@ -36,7 +36,7 @@ func New() *Store {
 }
 
 func NewWithClock(clock Clock) *Store {
-	return &Store{data: make(map[string]CacheData), clock: clock}
+	return &Store{data: make(map[string]cacheData), clock: clock}
 }
 
 func (s *Store) Set(key, value string) error {
@@ -46,7 +46,7 @@ func (s *Store) Set(key, value string) error {
 		return fmt.Errorf("set: %w", err)
 	}
 
-	data := CacheData{
+	data := cacheData{
 		value:  value,
 		saveAt: s.clock.Now(),
 	}
@@ -109,7 +109,7 @@ func (s *Store) SetIfAbsent(key, value string) (bool, error) {
 		return false, nil
 	}
 
-	data := CacheData{
+	data := cacheData{
 		value:  value,
 		saveAt: s.clock.Now(),
 	}
@@ -134,7 +134,7 @@ func validateKey(key string) error {
 	return nil
 }
 
-func getEntry(s *Store, key string) (CacheData, bool) {
+func getEntry(s *Store, key string) (cacheData, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
