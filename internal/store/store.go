@@ -22,17 +22,21 @@ type Store struct {
 	mu    sync.RWMutex
 }
 
+// A KeyTooLongError is returned by Set and SetIfAbsent when the key
+// is longer than MaxKeyLen.
 type KeyTooLongError struct {
-	Len int
-	Max int
+	Len int //length of the rejected key, in bytes
+	Max int //the maximum length, in bytes, of the key
 }
 
 func (e *KeyTooLongError) Error() string {
 	return fmt.Sprintf("store: key too long: %d bytes (max %d)", e.Len, e.Max)
 }
 
+// MaxKeyLen is the maximum length of a key, in bytes.
 const MaxKeyLen = 250
 
+// ErrEmptyKey is returned by Set and SetIfAbsent when the key is empty.
 var ErrEmptyKey = errors.New("store: empty key")
 
 // New returns an empty Store that uses the system clock.
