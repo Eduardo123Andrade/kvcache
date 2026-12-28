@@ -1,3 +1,4 @@
+// Package store implements an in-memory key-value store for strings.
 package store
 
 import (
