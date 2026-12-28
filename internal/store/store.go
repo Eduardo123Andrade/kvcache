@@ -75,7 +75,7 @@ func (s *Store) Set(key, value string) error {
 // Get returns the value stored under key and reports whether the key exists.
 // If the key does not exist, it returns "" and false. The boolean distinguishes
 // a missing key from a stored empty string.
-func (s *Store) Get(key string) (string, bool) {
+func (s *Store) Get(key string) (value string, ok bool) {
 	entry, ok := getEntry(s, key)
 
 	if !ok {
@@ -103,7 +103,7 @@ func (s *Store) Len() int {
 
 // Age returns the time elapsed since key was last stored and reports whether the
 // key exists. If the key does not exist, it returns 0 and false.
-func (s *Store) Age(key string) (time.Duration, bool) {
+func (s *Store) Age(key string) (age time.Duration, ok bool) {
 	v, ok := getEntry(s, key)
 
 	if !ok {
@@ -117,7 +117,7 @@ func (s *Store) Age(key string) (time.Duration, bool) {
 // whether the value was stored. If the key exists, it returns false and a nil
 // error, leaving the current value and its age unchanged.
 // If the key is invalid, it returns false and the same errors as Set.
-func (s *Store) SetIfAbsent(key, value string) (bool, error) {
+func (s *Store) SetIfAbsent(key, value string) (stored bool, err error) {
 	if err := validateKey(key); err != nil {
 		return false, fmt.Errorf("set if absent: %w", err)
 	}
