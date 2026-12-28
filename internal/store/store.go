@@ -143,11 +143,10 @@ func (s *Store) SetIfAbsent(key, value string) (bool, error) {
 }
 
 func validateKey(key string) error {
-	if key == "" {
+	switch {
+	case key == "":
 		return ErrEmptyKey
-	}
-
-	if len(key) > MaxKeyLen {
+	case len(key) > MaxKeyLen:
 		return &KeyTooLongError{
 			Len: len(key),
 			Max: MaxKeyLen,
