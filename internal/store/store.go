@@ -13,6 +13,9 @@ type cacheData struct {
 	savedAt time.Time
 }
 
+// A Store is an in-memory key-value store for strings.
+// Use New or NewWithClock to create one.
+// It is safe for concurrent use by multiple goroutines.
 type Store struct {
 	data  map[string]cacheData
 	clock Clock
