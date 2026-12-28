@@ -35,10 +35,16 @@ const MaxKeyLen = 250
 
 var ErrEmptyKey = errors.New("store: empty key")
 
+// New returns an empty Store that uses the system clock.
 func New() *Store {
 	return NewWithClock(&realClock{})
 }
 
+// NewWithClock returns an empty Store that uses clock to record when each key
+// is stored and to compute the result of Age.
+// It is useful in tests, where a fake clock can advance time without waiting.
+// The clock must be safe for concurrent use if the Store is shared by multiple
+// goroutines.
 func NewWithClock(clock Clock) *Store {
 	return &Store{data: make(map[string]cacheData), clock: clock}
 }
