@@ -8,8 +8,8 @@ import (
 )
 
 type cacheData struct {
-	value  string
-	saveAt time.Time
+	value   string
+	savedAt time.Time
 }
 
 type Store struct {
@@ -47,8 +47,8 @@ func (s *Store) Set(key, value string) error {
 	}
 
 	data := cacheData{
-		value:  value,
-		saveAt: s.clock.Now(),
+		value:   value,
+		savedAt: s.clock.Now(),
 	}
 
 	s.mu.Lock()
@@ -90,7 +90,7 @@ func (s *Store) Age(key string) (time.Duration, bool) {
 		return 0, false
 	}
 
-	return s.clock.Now().Sub(v.saveAt), true
+	return s.clock.Now().Sub(v.savedAt), true
 }
 
 func (s *Store) SetIfAbsent(key, value string) (bool, error) {
@@ -110,8 +110,8 @@ func (s *Store) SetIfAbsent(key, value string) (bool, error) {
 	}
 
 	data := cacheData{
-		value:  value,
-		saveAt: s.clock.Now(),
+		value:   value,
+		savedAt: s.clock.Now(),
 	}
 
 	s.data[key] = data
