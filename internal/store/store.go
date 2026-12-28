@@ -25,10 +25,11 @@ type Store struct {
 // A KeyTooLongError is returned by Set and SetIfAbsent when the key
 // is longer than MaxKeyLen.
 type KeyTooLongError struct {
-	Len int //length of the rejected key, in bytes
-	Max int //the maximum length, in bytes, of the key
+	Len int // length of the rejected key, in bytes
+	Max int // maximum allowed length, in bytes
 }
 
+// Error implements the error interface.
 func (e *KeyTooLongError) Error() string {
 	return fmt.Sprintf("store: key too long: %d bytes (max %d)", e.Len, e.Max)
 }
@@ -53,6 +54,9 @@ func NewWithClock(clock Clock) *Store {
 	return &Store{data: make(map[string]cacheData), clock: clock}
 }
 
+// Set stores value under key, replacing any existing value and resetting its age.
+// If the key is invalid, it stores nothing and returns an error that matches
+// ErrEmptyKey with errors.Is or *KeyTooLongError with errors.As.
 func (s *Store) Set(key, value string) error {
 	err := validateKey(key)
 
@@ -73,6 +77,9 @@ func (s *Store) Set(key, value string) error {
 	return nil
 }
 
+// Get returns the value stored under key and reports whether the key exists.
+// If the key does not exist, it returns "" and false. The boolean distinguishes
+// a missing key from a stored empty string.
 func (s *Store) Get(key string) (string, bool) {
 	entry, ok := getEntry(s, key)
 
@@ -83,6 +90,7 @@ func (s *Store) Get(key string) (string, bool) {
 	return entry.value, true
 }
 
+// Delete removes key from the Store. It does nothing if the key does not exist.
 func (s *Store) Delete(key string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -90,6 +98,7 @@ func (s *Store) Delete(key string) {
 	delete(s.data, key)
 }
 
+// Len returns the number of keys in the Store.
 func (s *Store) Len() int {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -97,6 +106,8 @@ func (s *Store) Len() int {
 	return len(s.data)
 }
 
+// Age returns the time elapsed since key was last stored and reports whether the
+// key exists. If the key does not exist, it returns 0 and false.
 func (s *Store) Age(key string) (time.Duration, bool) {
 	v, ok := getEntry(s, key)
 
@@ -107,6 +118,10 @@ func (s *Store) Age(key string) (time.Duration, bool) {
 	return s.clock.Now().Sub(v.savedAt), true
 }
 
+// SetIfAbsent stores value under key only if the key does not exist, and reports
+// whether the value was stored. If the key exists, it returns false and a nil
+// error, leaving the current value and its age unchanged.
+// If the key is invalid, it returns false and the same errors as Set.
 func (s *Store) SetIfAbsent(key, value string) (bool, error) {
 	err := validateKey(key)
 
