@@ -58,9 +58,7 @@ func NewWithClock(clock Clock) *Store {
 // If the key is invalid, it stores nothing and returns an error that matches
 // ErrEmptyKey with errors.Is or *KeyTooLongError with errors.As.
 func (s *Store) Set(key, value string) error {
-	err := validateKey(key)
-
-	if err != nil {
+	if err := validateKey(key); err != nil {
 		return fmt.Errorf("set: %w", err)
 	}
 
@@ -123,18 +121,14 @@ func (s *Store) Age(key string) (time.Duration, bool) {
 // error, leaving the current value and its age unchanged.
 // If the key is invalid, it returns false and the same errors as Set.
 func (s *Store) SetIfAbsent(key, value string) (bool, error) {
-	err := validateKey(key)
-
-	if err != nil {
+	if err := validateKey(key); err != nil {
 		return false, fmt.Errorf("set if absent: %w", err)
 	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	_, ok := s.data[key]
-
-	if ok {
+	if _, ok := s.data[key]; ok {
 		return false, nil
 	}
 
