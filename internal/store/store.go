@@ -13,11 +13,13 @@ type cacheData struct {
 	savedAt time.Time
 }
 
+type dataMap map[string]cacheData
+
 // A Store is an in-memory key-value store for strings.
 // Use New or NewWithClock to create one.
 // It is safe for concurrent use by multiple goroutines.
 type Store struct {
-	data  map[string]cacheData
+	data  dataMap
 	clock Clock
 	mu    sync.RWMutex
 }
@@ -51,7 +53,7 @@ func New() *Store {
 // The clock must be safe for concurrent use if the Store is shared by multiple
 // goroutines.
 func NewWithClock(clock Clock) *Store {
-	return &Store{data: make(map[string]cacheData), clock: clock}
+	return &Store{data: make(dataMap), clock: clock}
 }
 
 // Set stores value under key, replacing any existing value and resetting its age.
@@ -62,15 +64,10 @@ func (s *Store) Set(key, value string) error {
 		return fmt.Errorf("set: %w", err)
 	}
 
-	data := cacheData{
-		value:   value,
-		savedAt: s.clock.Now(),
-	}
-
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.data[key] = data
+	s.setEntry(key, value)
 
 	return nil
 }
@@ -132,12 +129,7 @@ func (s *Store) SetIfAbsent(key, value string) (bool, error) {
 		return false, nil
 	}
 
-	data := cacheData{
-		value:   value,
-		savedAt: s.clock.Now(),
-	}
-
-	s.data[key] = data
+	s.setEntry(key, value)
 
 	return true, nil
 }
@@ -163,4 +155,15 @@ func getEntry(s *Store, key string) (cacheData, bool) {
 	v, ok := s.data[key]
 
 	return v, ok
+}
+
+// setEntry stores value under key with the current time.
+// The caller must hold s.mu for writing.
+func (s *Store) setEntry(key, value string) {
+	data := cacheData{
+		value:   value,
+		savedAt: s.clock.Now(),
+	}
+
+	s.data[key] = data
 }
