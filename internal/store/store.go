@@ -76,7 +76,7 @@ func (s *Store) Set(key, value string) error {
 // If the key does not exist, it returns "" and false. The boolean distinguishes
 // a missing key from a stored empty string.
 func (s *Store) Get(key string) (value string, ok bool) {
-	entry, ok := getEntry(s, key)
+	entry, ok := s.getEntry(key)
 
 	if !ok {
 		return "", false
@@ -104,7 +104,7 @@ func (s *Store) Len() int {
 // Age returns the time elapsed since key was last stored and reports whether the
 // key exists. If the key does not exist, it returns 0 and false.
 func (s *Store) Age(key string) (age time.Duration, ok bool) {
-	v, ok := getEntry(s, key)
+	v, ok := s.getEntry(key)
 
 	if !ok {
 		return 0, false
@@ -148,7 +148,9 @@ func validateKey(key string) error {
 	return nil
 }
 
-func getEntry(s *Store, key string) (cacheData, bool) {
+// getEntry retrieves a value from a key.
+// The caller must not hold s.mu.
+func (s *Store) getEntry(key string) (cacheData, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
