@@ -52,7 +52,12 @@ func New() *Store {
 // It is useful in tests, where a fake clock can advance time without waiting.
 // The clock must be safe for concurrent use if the Store is shared by multiple
 // goroutines.
+// If clock is nil, the Store uses the system clock
 func NewWithClock(clock Clock) *Store {
+	if clock == nil {
+		clock = &realClock{}
+	}
+
 	return &Store{data: make(dataMap), clock: clock}
 }
 
