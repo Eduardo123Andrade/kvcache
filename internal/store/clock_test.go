@@ -17,6 +17,12 @@ func (fc *FakeClock) Advance(d time.Duration) {
 	fc.now = fc.now.Add(d)
 }
 
+type ClockFunc func() time.Time
+
+func (c ClockFunc) Now() time.Time {
+	return c()
+}
+
 func TestFakeClock(t *testing.T) {
 	start := time.Date(2026, time.December, 23, 0, 0, 0, 0, time.UTC)
 	clock := &FakeClock{now: start}
@@ -26,4 +32,30 @@ func TestFakeClock(t *testing.T) {
 	if got := clock.Now().Sub(start); got != time.Hour {
 		t.Errorf("after Advance(1h): got %v want %v", got, time.Hour)
 	}
+}
+
+func TestClockFunc(t *testing.T) {
+	start := time.Date(2026, time.December, 23, 0, 0, 0, 0, time.UTC)
+	clock := &FakeClock{now: start}
+
+	s := NewWithClock(ClockFunc(clock.Now))
+
+	k := "key"
+
+	err := s.Set(k, "value")
+
+	if err != nil {
+		t.Fatalf("Set(%q) got %v, want %v", k, err, nil)
+	}
+
+	got, ok := s.getEntry(k)
+
+	if !ok {
+		t.Fatalf("getEntry(%q) got %t, want %t", k, ok, true)
+	}
+
+	if !got.savedAt.Equal(start) {
+		t.Errorf("savedAt: got %v, want %v", got.savedAt, start)
+	}
+
 }
