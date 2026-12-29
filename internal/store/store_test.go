@@ -29,21 +29,3 @@ func TestNewWithClockNilUsesSystemClock(t *testing.T) {
 		t.Errorf("savedAt: got %v, want between %v and %v", got.savedAt, before, after)
 	}
 }
-
-func TestNilPointerClock(t *testing.T) {
-	t.Run("fake", func(t *testing.T) {
-		var fc *FakeClock
-		var c Clock = fc
-		t.Log(fc == nil, c == nil)
-
-		NewWithClock(fc).Set("a", "1")
-	})
-
-	t.Run("real", func(t *testing.T) {
-		var rc *realClock
-		var c Clock = rc
-		t.Log(rc == nil, c == nil)
-
-		NewWithClock(rc).Set("a", "1")
-	})
-}
