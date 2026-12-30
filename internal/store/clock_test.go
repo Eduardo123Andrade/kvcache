@@ -17,6 +17,10 @@ func (fc *FakeClock) Advance(d time.Duration) {
 	fc.now = fc.now.Add(d)
 }
 
+// ClockFunc adapts an ordinary function to the Clock interface, in the same way
+// that http.HandlerFunc adapts a function to http.Handler.
+// ClockFunc(f) is a conversion: it does not call f. The function runs only when
+// the Store calls Now.
 type ClockFunc func() time.Time
 
 func (c ClockFunc) Now() time.Time {
@@ -57,5 +61,4 @@ func TestClockFunc(t *testing.T) {
 	if !got.savedAt.Equal(start) {
 		t.Errorf("savedAt: got %v, want %v", got.savedAt, start)
 	}
-
 }
